@@ -34,6 +34,7 @@ void thread_work(ifstream& file)
 			lock_guard<mutex> lock(fileMutex);
 
 			if (!getline(file, line)) return;
+			if (line.empty() || line == "\n") continue;
 
 			cout << "getline\n";
 		}
