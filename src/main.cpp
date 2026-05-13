@@ -33,8 +33,9 @@ void thread_work(ifstream& file)
 		{
 			lock_guard<mutex> lock(fileMutex);
 
-			if (!getline(file, line))
-				return;
+			if (!getline(file, line)) return;
+
+			cout << "getline\n";
 		}
 
 		// код скачивания
@@ -45,7 +46,7 @@ void thread_work(ifstream& file)
 
 void process(const filesystem::path& urlPath, const filesystem::path& dirPath, int maxThreads)
 {
-	ifstream file(dirPath);
+	ifstream file(urlPath);
 	if (!file) return;
 	
 
@@ -54,6 +55,7 @@ void process(const filesystem::path& urlPath, const filesystem::path& dirPath, i
 
 	for (int i = 0; i < maxThreads; ++i)
 	{
+
 		threads.emplace_back(thread_work, std::ref(file));
 	}
 
@@ -130,10 +132,10 @@ int main(int argc, char *argv[])
 	wcout << L"Запуск программы\n";
 
 	// Установка аргументов
-	if (argc < 4) return 1;
-	urlDir = argv[1];
-	endDir = argv[2];
-	threadsCount = atoi(argv[3]);
+	//if (argc < 4) return 1;
+	//urlDir = argv[1];
+	//endDir = argv[2];
+	//threadsCount = atoi(argv[3]);
 
 
 	// Старт таймера
