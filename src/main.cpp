@@ -1,4 +1,6 @@
 #include <iostream>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <chrono>
 #include <thread>
@@ -13,43 +15,106 @@
 
 using namespace std;
 
+filesystem::path urlDir = "C:/C++/Task-1-cpp/URLs.txt"; // ссылка на файл со списком URL (test)
+filesystem::path endDir = "C:/C++/Task-1-cpp/temp"; // конечная директория (test)
+int threadsCount = 4; // кол-во одновременно загружаемых файлов (потоков) (test)
 
-// тестовая функция скачивания одного файла
-void func1()
+mutex fileMutex;
+
+
+
+
+void thread_work(ifstream& file)
 {
-	httplib::SSLClient cli("bolid.ru");
+	string line;
 
-	cli.enable_server_certificate_verification(false);
-
-	std::ofstream file("logo.png", std::ios::binary);
-
-	if (!file)
+	while (true)
 	{
-		std::cerr << "Не удалось открыть файл\n";
-		system("pasuse");
-		exit(1);
-	}
-
-	// переделанный пример из документации
-	auto res = cli.Get("/bld/images/logo.png",
-		[&](const char* data, size_t len)
 		{
-			file.write(data, static_cast<std::streamsize>(len));
+			lock_guard<mutex> lock(fileMutex);
 
-			// если запись сломалась -> остановить скачивание
-			return static_cast<bool>(file);
-		});
+			if (!getline(file, line))
+				return;
+		}
 
-	// TODO: переименовывание в случае совпадения
-
-
-	// НЕ ДЛЯ МНОГОПОТОЧНОСТИ
-	if (res == nullptr) cout << "err - no connection\n";
-	else if (res->status == 200) cout << "file was downloaded\n";
-	else cout << res->status << " - " << res->reason << endl;
+		// код скачивания
+		// mutex, код загрузки
+	}
 }
 
 
+void process(const filesystem::path& urlPath, const filesystem::path& dirPath, int maxThreads)
+{
+	ifstream file(dirPath);
+	if (!file) return;
+	
+
+	vector<thread> threads;
+	threads.reserve(maxThreads);
+
+	for (int i = 0; i < maxThreads; ++i)
+	{
+		threads.emplace_back(thread_work, std::ref(file));
+	}
+
+	// инструкции после создания потоков выполняются далее
+	for (auto& th : threads)
+	{
+		th.join();
+	}
+}
+
+/*
+bool thread_func(string line, const filesystem::path& dirPath)
+{
+	// Предаброботка строки
+
+	line;
+
+	string host, filename;
+
+	bool https;
+
+
+	// Подключение к сайту
+	// Выбор hhtp/https
+	if (https) // http
+	{
+		httplib::SSLClient cli(host);
+
+		cli.enable_server_certificate_verification(false);
+
+		// пробное подключение (???)
+
+		ofstream file(filename, std::ios::binary);
+
+		if (!file)
+		{
+			std::cerr << "Не удалось открыть файл\n";
+			exit(1);
+		}
+
+		// порционное скачивание и запись в файл
+		auto res = cli.Get("/bld/images/logo.png",
+			[&](const char* data, size_t len)
+			{
+				file.write(data, static_cast<std::streamsize>(len));
+
+				// если запись сломалась -> остановить скачивание
+				return static_cast<bool>(file);
+			});
+
+		// НЕ ДЛЯ МНОГОПОТОЧНОСТИ
+		if (res == nullptr) cout << "err - no connection\n";
+		else if (res->status == 200) cout << "file was downloaded\n";
+		else cout << res->status << " - " << res->reason << endl;
+	}
+
+
+
+
+}
+*/
 
 
 
@@ -62,22 +127,28 @@ int main(int argc, char *argv[])
 	SetConsoleCP(CP_UTF8);
 #endif
 
+	wcout << L"Запуск программы\n";
 
-    wcout << L"Запуск программы\n";
+	// Установка аргументов
+	if (argc < 4) return 1;
+	urlDir = argv[1];
+	endDir = argv[2];
+	threadsCount = atoi(argv[3]);
 
 
-
+	// Старт таймера
 	chrono::time_point<chrono::steady_clock> start, end;
 	start = chrono::steady_clock::now();
 
 
 	
-	func1();
+	// Основная функция
+	process(urlDir, endDir, threadsCount);
+
 
 	
-
+	// Конец таймера
 	end = chrono::steady_clock::now();
-
 	auto duration = end - start;
 	int dur = chrono::duration_cast<chrono::microseconds>(duration).count();
 
@@ -87,7 +158,7 @@ int main(int argc, char *argv[])
 	cout << dur % 1000 << "mcs)\n";
 
 	wcout << L"Завершение программы\n";
-
+	
 	
 	system("pause");
 	return 0;
